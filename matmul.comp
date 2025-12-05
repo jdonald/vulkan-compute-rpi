@@ -1,0 +1,37 @@
+#version 450
+
+layout (local_size_x = 16, local_size_y = 16) in;
+
+layout(std430, binding = 0) readonly buffer MatrixA {
+    float A[];
+};
+
+layout(std430, binding = 1) readonly buffer MatrixB {
+    float B[];
+};
+
+layout(std430, binding = 2) writeonly buffer MatrixC {
+    float C[];
+};
+
+layout(push_constant) uniform PushConstants {
+    uint M;  // rows of A
+    uint N;  // cols of A / rows of B
+    uint P;  // cols of B
+} params;
+
+void main() {
+    uint row = gl_GlobalInvocationID.y;
+    uint col = gl_GlobalInvocationID.x;
+
+    if (row >= params.M || col >= params.P) {
+        return;
+    }
+
+    float sum = 0.0;
+    for (uint k = 0; k < params.N; k++) {
+        sum += A[row * params.N + k] * B[k * params.P + col];
+    }
+
+    C[row * params.P + col] = sum;
+}
